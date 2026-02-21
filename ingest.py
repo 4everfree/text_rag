@@ -12,6 +12,10 @@ DATA_PATH = "./docs"
 DB_FAISS_PATH = "vector_db"
 RECORD_MANAGER_DB = "sqlite:///record_manager.sql"
 
+def check_docs_folder():
+    if Path(DATA_PATH).exists():
+        raise OSError("Create ф 'docs' folder here and put PDF or TXT files in it.")
+
 def get_loader(file_path):
     ext = os.path.splitext(file_path)[1].lower()
     if ext == ".pdf":
@@ -29,7 +33,6 @@ def run_indexing():
     if os.path.exists(DB_FAISS_PATH):
         vectorstore = FAISS.load_local(DB_FAISS_PATH, embeddings, allow_dangerous_deserialization=True)
     else:
-        # Создаем пустой индекс (нужен начальный фиктивный документ)
         vectorstore = FAISS.from_texts(["init"], embeddings)
 
     record_manager = SQLRecordManager("faiss/my_docs", db_url=RECORD_MANAGER_DB)
@@ -52,10 +55,8 @@ def run_indexing():
     )
 
     vectorstore.save_local(DB_FAISS_PATH)
-    print(f"Индексация завершена: {result}")
+    print(f"Indexing finished: {result}")
 
 if __name__ == "__main__":
-    if Path.exists(DATA_PATH):
-        print("Create 'docs' folder here and load pdf or txt files")
-        exit(1)
+    check_docs_folder()
     run_indexing()
