@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from langchain_classic.indexes import SQLRecordManager,index
 from langchain_community.document_loaders import UnstructuredPDFLoader, TextLoader
@@ -7,7 +8,7 @@ from langchain_ollama import OllamaEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 # Пути
-DATA_PATH = "./docs"          # Положите сюда PDF и TXT
+DATA_PATH = "./docs"
 DB_FAISS_PATH = "vector_db"
 RECORD_MANAGER_DB = "sqlite:///record_manager.sql"
 
@@ -24,19 +25,16 @@ def run_indexing():
         return
 
     embeddings = OllamaEmbeddings(model="nomic-embed-text")
-    
-    # Инициализация или загрузка FAISS
+
     if os.path.exists(DB_FAISS_PATH):
         vectorstore = FAISS.load_local(DB_FAISS_PATH, embeddings, allow_dangerous_deserialization=True)
     else:
         # Создаем пустой индекс (нужен начальный фиктивный документ)
         vectorstore = FAISS.from_texts(["init"], embeddings)
 
-    # Настройка менеджера записей для борьбы с дублями
     record_manager = SQLRecordManager("faiss/my_docs", db_url=RECORD_MANAGER_DB)
     record_manager.create_schema()
 
-    # Загрузка и разбиение
     all_docs = []
     for file in os.listdir(DATA_PATH):
         loader = get_loader(os.path.join(DATA_PATH, file))
@@ -57,4 +55,7 @@ def run_indexing():
     print(f"Индексация завершена: {result}")
 
 if __name__ == "__main__":
+    if Path.exists(DATA_PATH):
+        print("Create 'docs' folder here and load pdf or txt files")
+        exit(1)
     run_indexing()
